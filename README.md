@@ -1,4 +1,4 @@
-# Cardiac T1rho Mapping at 3T (AP3232)
+# Cardiac T1rho Mapping at 3T
 
 MATLAB analysis pipeline for quantitative myocardial $T_{1\rho}$ mapping at 3T. The project covers phantom calibration on a T1MES phantom (Parts 1, 2, and 5) and *in vivo* left-ventricular mapping on a healthy volunteer (Parts 3 and 4).
 
