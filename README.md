@@ -46,17 +46,6 @@ The Philips DICOM loader (`functions/loadPhillipsDicom.m`) and its private tag d
 ## Requirements and Solver Notes
 
 - **MATLAB** (tested on R2024b) with **Image Processing Toolbox** (`regionprops`, `bwboundaries`, `drawcircle`, `niftiread`).
-- **Optimization Toolbox** (optional): Parts 1 and 2 (`functions/reconstructT1rhoMap.m`) use `lsqcurvefit` when installed and automatically fall back to base MATLAB `fminsearch` otherwise. Parts 3 to 5 (`functions/fit_t1rho_map.m`) use `fminsearch` with log-linear initialization. Both solvers produce numerically equivalent results across Parts 3 to 5 (maximum slice-mean difference $\le 0.01\,\text{ms}$).
-- **Statistics and Machine Learning Toolbox** (optional): used for the Wilcoxon signed-rank test (`signrank`) in `part1_fitting_comparison.m`; skipped cleanly if unavailable.
+- **Optimization Toolbox** (optional): Parts 1 and 2 (`functions/reconstructT1rhoMap.m`) use `lsqcurvefit` when installed and automatically fall back to base MATLAB `fminsearch` otherwise. Parts 3 to 5 (`functions/fit_t1rho_map.m`) use `fminsearch` with log-linear initialization. The choice was due to different operators working simultaneously on different parts. Both solvers produce numerically equivalent results across Parts 3 to 5.
+- **Statistics and Machine Learning Toolbox** (optional): used for the Wilcoxon signed-rank test (`signrank`) in `part1_fitting_comparison.m`.
 
-## How to Run
-
-Open MATLAB in the repository root and run any script directly from `scripts/`:
-
-```matlab
-run('scripts/part3_invivo_bsl.m')
-run('scripts/part4_invivo_adiabatic.m')
-run('scripts/part5_recovery_delay.m')
-```
-
-Run `scripts/part1_fitting_comparison.m` before `scripts/part2_bsl_vs_csl.m` to generate the shared 6-vial phantom ROI file (`masks/phantom_rois_6vials.mat`). Run `scripts/part3_invivo_bsl.m` and `scripts/part4_invivo_adiabatic.m` before `scripts/compare_manual_vs_medsam.m`.
