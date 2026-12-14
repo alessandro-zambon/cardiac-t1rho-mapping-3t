@@ -1,0 +1,87 @@
+%% Part 3: In Vivo Myocardial T1rho Mapping (B-SL, 3 Short-Axis Slices)
+clear; clc; close all;
+
+repoRoot = fileparts(fileparts(mfilename('fullpath')));
+dataDir  = fullfile(repoRoot, 'data', 'part3');
+maskDir  = fullfile(repoRoot, 'masks', 'slicer_part3');
+resDir   = fullfile(repoRoot, 'results');
+figDir   = fullfile(repoRoot, 'figures');
+if ~exist(resDir, 'dir'), mkdir(resDir); end
+if ~exist(figDir, 'dir'), mkdir(figDir); end
+addpath(fullfile(repoRoot, 'functions'));
+
+scan_files = {'IM_0029', 'IM_0041', 'IM_0059'};
+mask_files = {'Seg_0029.nii', 'Seg_0041.nii', 'Seg_0059.nii'};
+tsl_ms     = [35, 20, 10, 0];
+
+T1rho_maps = cell(1, 3);
+myo_masks  = cell(1, 3);
+slice_mean = zeros(3, 1);
+slice_sd   = zeros(3, 1);
+slice_cov  = zeros(3, 1);
+
+fig = figure('Visible', 'off', 'Position', [100 100 1150 680]);
+tl  = tiledlayout(2, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
+
+for s = 1:3
+    [img, ~] = loadPhillipsDicom(fullfile(dataDir, scan_files{s}));
+    mask     = logical(squeeze(niftiread(fullfile(maskDir, mask_files{s}))) > 0);
+
+    % Restrict fitting to foreground thorax/heart pixels plus the myocardial ROI
+    body = (max(img(:,:,1:4), [], 3) > 0.04 * max(img(:))) | mask;
+    [t1rho_map, ~] = fit_t1rho_map(img, tsl_ms, '3p', body);
+
+    T1rho_maps{s} = t1rho_map;
+    myo_masks{s}  = mask;
+
+    % Keep physiologically valid B-SL fits (< 300 ms)
+    vals = t1rho_map(mask);
+    vals = vals(~isnan(vals) & vals > 0 & vals < 300);
+    slice_mean(s) = mean(vals);
+    slice_sd(s)   = std(vals);
+    slice_cov(s)  = 100 * slice_sd(s) / slice_mean(s);
+
+    % Window anatomical image at 99th percentile so bright vessels do not darken myocardium
+    ax1 = nexttile(tl, s);
+    anat = img(:,:,4);
+    imagesc(ax1, anat, [0, prctile(anat(:), 99)]);
+    axis(ax1, 'image', 'off');
+    colormap(ax1, gray);
+    hold(ax1, 'on');
+    B = bwboundaries(mask);
+    for b = 1:numel(B)
+        plot(ax1, B{b}(:,2), B{b}(:,1), 'r-', 'LineWidth', 1.4);
+    end
+    title(ax1, sprintf('Slice %d - Myocardium ROI', s), 'FontSize', 11);
+
+    ax2 = nexttile(tl, s + 3);
+    imagesc(ax2, t1rho_map, [0, 80]);
+    axis(ax2, 'image', 'off');
+    colormap(ax2, turbo);
+    hold(ax2, 'on');
+    for b = 1:numel(B)
+        plot(ax2, B{b}(:,2), B{b}(:,1), 'w-', 'LineWidth', 1.2);
+    end
+    title(ax2, sprintf('Slice %d: T_{1\\rho} = %.1f \\pm %.1f ms', s, slice_mean(s), slice_sd(s)), 'FontSize', 11);
+end
+
+cb = colorbar(ax2);
+cb.Layout.Tile  = 'east';
+cb.Label.String = 'T_{1\rho} (ms)';
+cb.FontSize     = 11;
+title(tl, 'Part 3: In Vivo Myocardial T_{1\rho} Mapping (B-SL)', 'FontSize', 13, 'FontWeight', 'bold');
+
+exportgraphics(fig, fullfile(figDir, 'part3_invivo_bsl.png'), 'Resolution', 150);
+close(fig);
+
+Slice = (1:3)';
+T_part3 = table(Slice, slice_mean, slice_sd, slice_cov, ...
+    'VariableNames', {'Slice', 'Mean_T1rho_ms', 'Precision_SD_ms', 'Precision_CoV_pct'});
+
+disp('Part 3: In Vivo Myocardial T1rho Results (B-SL)');
+disp(T_part3);
+fprintf('Cross-slice Mean: %.2f ms | Reproducibility SD: %.2f ms (CoV: %.2f%%)\n', ...
+    mean(slice_mean), std(slice_mean), 100 * std(slice_mean) / mean(slice_mean));
+
+writetable(T_part3, fullfile(resDir, 'part3_metrics.csv'));
+save(fullfile(resDir, 'part3_results.mat'), 'T1rho_maps', 'myo_masks', 'slice_mean', 'slice_sd', 'slice_cov', 'T_part3');

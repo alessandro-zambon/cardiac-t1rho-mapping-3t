@@ -1,0 +1,12 @@
+# Raw course DICOM datasets (not distributed)
+data/
+
+# Intermediate MATLAB workspaces and NIfTI baseline exports
+results/*.mat
+masks/slicer_part3/slice*.nii
+masks/slicer_part4/slice*.nii
+
+# MATLAB autosave and OS files
+*.asv
+.DS_Store
+Thumbs.db
