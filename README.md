@@ -1,12 +1,12 @@
 # Cardiac T1rho Mapping at 3T (AP3232)
 
-MATLAB analysis pipeline for quantitative myocardial $T_{1\rho}$ mapping at 3T (TU Delft, AP3232 Medical Imaging Signals and Systems). The project covers phantom calibration on a T1MES phantom (Parts 1, 2, and 5) and *in vivo* left-ventricular mapping on a healthy volunteer (Parts 3 and 4).
+MATLAB analysis pipeline for quantitative myocardial $T_{1\rho}$ mapping at 3T. The project covers phantom calibration on a T1MES phantom (Parts 1, 2, and 5) and *in vivo* left-ventricular mapping on a healthy volunteer (Parts 3 and 4).
 
 ## Repository Structure
 
 ```text
 cardiac-t1rho-mapping-3t/
-├── scripts/        # Analysis scripts for Parts 1-5, Slicer export, and MedSAM check
+├── scripts/        # Analysis scripts for Parts 1-5, Slicer export and MedSAM check
 ├── functions/      # Philips DICOM loader, dictionary, exponential fitters, vial detector
 ├── masks/          # Manual 3D Slicer NIfTI masks (Parts 3-4) and MedSAM 2-box masks
 ├── results/        # Summary CSV tables for Parts 3-5 and MedSAM comparison
