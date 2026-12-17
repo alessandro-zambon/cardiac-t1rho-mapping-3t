@@ -1,14 +1,14 @@
 %% Compare Manual 3D Slicer vs. MedSAM Myocardial Masks (Parts 3 & 4)
 clear; clc; close all;
 
-repoRoot  = fileparts(fileparts(mfilename('fullpath')));
+repoRoot  = fileparts(fileparts(fileparts(mfilename('fullpath'))));
 dataDir   = fullfile(repoRoot, 'data');
 resDir    = fullfile(repoRoot, 'results');
-figDir    = fullfile(repoRoot, 'figures');
+figDir    = fullfile(repoRoot, 'figures', 'appendix');
 medsamDir = fullfile(repoRoot, 'masks', 'medsam');
 if ~exist(resDir, 'dir'), mkdir(resDir); end
 if ~exist(figDir, 'dir'), mkdir(figDir); end
-addpath(fullfile(repoRoot, 'functions'));
+addpath(fullfile(repoRoot, 'code', 'common'));
 
 p3 = load(fullfile(resDir, 'part3_results.mat'), 'T1rho_maps', 'myo_masks');
 p4 = load(fullfile(resDir, 'part4_results.mat'), 'T1rho_maps', 'myo_masks');

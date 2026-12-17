@@ -3,11 +3,11 @@
 % so private per-frame rescale slopes are preserved.
 clear; clc;
 
-repoRoot = fileparts(fileparts(mfilename('fullpath')));
+repoRoot = fileparts(fileparts(fileparts(mfilename('fullpath'))));
 dataDir  = fullfile(repoRoot, 'data', 'part3');
 outDir   = fullfile(repoRoot, 'masks', 'slicer_part3');
 if ~exist(outDir, 'dir'), mkdir(outDir); end
-addpath(fullfile(repoRoot, 'functions'));
+addpath(fullfile(repoRoot, 'code', 'common'));
 
 scan_files = {'IM_0029', 'IM_0041', 'IM_0059'};
 
