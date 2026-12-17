@@ -3,6 +3,7 @@ clear; clc; close all;
 
 repoRoot = fileparts(fileparts(fileparts(mfilename('fullpath'))));
 dataDir  = fullfile(repoRoot, 'data', 'part5');
+maskDir  = fullfile(repoRoot, 'masks');
 resDir   = fullfile(repoRoot, 'results');
 figDir   = fullfile(repoRoot, 'figures', 'part5');
 if ~exist(resDir, 'dir'), mkdir(resDir); end
@@ -14,20 +15,26 @@ files        = files(~[files.isdir]);
 delays_ms    = [2000, 3000, 4000, 5000, 6000];
 tsl_adiab    = [180, 120, 60, 0];   % Scans 1..5: adiabatic SL
 tsl_nonadiab = [60, 40, 20, 0];     % Scans 6..10: non-adiabatic SL
-myo_idx      = [1, 2, 4, 5, 7, 8];  % 6 left myocardial vials
-blood_idx    = [3, 6, 9];           % 3 right blood vials (excluded from stats)
-myo_lbl      = {'M1','M2','M3','M4','M5','M6'};
 
-% Detect all 9 vials on Scan 1 (tau_SL = 0 ms)
+% Load the shared 6 myocardial phantom ROIs (consistent with Parts 1 and 2)
+roiFile = fullfile(maskDir, 'phantom_rois_6vials.mat');
+if exist(roiFile, 'file')
+    load(roiFile, 'vialMasks');
+else
+    error('phantom_rois_6vials.mat not found in masks/. Run part1_fitting_comparison.m first.');
+end
+nMyo = size(vialMasks, 3);
+
+% Detect phantom foreground mask and excluded right-column blood vials on Scan 1
 [img1, ~] = loadPhillipsDicom(fullfile(dataDir, files(1).name));
-[vial_masks, ~, phantom_mask] = detect_phantom_vials(img1(:,:,4), 6);
-nVials = size(vial_masks, 3);
+[all9_masks, ~, phantom_mask] = detect_phantom_vials(img1(:,:,4), 6);
 [H, W] = size(phantom_mask);
 
 maps_adiab       = nan(H, W, 5);
 maps_nonadiab    = nan(H, W, 5);
-mean_adiab_3p    = zeros(5, nVials); std_adiab_3p    = zeros(5, nVials);
-mean_nonadiab_3p = zeros(5, nVials); std_nonadiab_3p = zeros(5, nVials);
+mean_adiab_3p    = zeros(5, nMyo); std_adiab_3p    = zeros(5, nMyo);
+mean_nonadiab_3p = zeros(5, nMyo); std_nonadiab_3p = zeros(5, nMyo);
+blood_b2_adiab   = zeros(5, 1);
 
 % Reconstruct 3P maps across all 5 recovery delays
 for k = 1:5
@@ -39,18 +46,17 @@ for k = 1:5
     [tna_3p, ~] = fit_t1rho_map(img_na, tsl_nonadiab, '3p', phantom_mask);
     maps_nonadiab(:, :, k) = tna_3p;
 
-    for v = 1:nVials
-        m = vial_masks(:,:,v);
-        va3  = ta_3p(m);  mean_adiab_3p(k,v)    = mean(va3, 'omitnan');  std_adiab_3p(k,v)    = std(va3, 'omitnan');
-        vna3 = tna_3p(m); mean_nonadiab_3p(k,v) = mean(vna3, 'omitnan'); std_nonadiab_3p(k,v) = std(vna3, 'omitnan');
+    for v = 1:nMyo
+        m = logical(vialMasks(:, :, v));
+        va3  = ta_3p(m);  mean_adiab_3p(k, v)    = mean(va3, 'omitnan');  std_adiab_3p(k, v)    = std(va3, 'omitnan');
+        vna3 = tna_3p(m); mean_nonadiab_3p(k, v) = mean(vna3, 'omitnan'); std_nonadiab_3p(k, v) = std(vna3, 'omitnan');
     end
+    blood_b2_adiab(k) = mean(ta_3p(all9_masks(:, :, 6)), 'omitnan');
 end
 
-% Build summary table for the 6 myocardial vials only
-nMyo  = numel(myo_idx);
+% Build summary table for Vials 1-6
 nRows = nMyo * 5;
-VialLabel        = cell(nRows, 1);
-RawVial          = zeros(nRows, 1);
+Vial             = zeros(nRows, 1);
 Delay_ms         = zeros(nRows, 1);
 Adiab_3P_Mean    = zeros(nRows, 1);
 Adiab_3P_SD      = zeros(nRows, 1);
@@ -58,12 +64,10 @@ NonAdiab_3P_Mean = zeros(nRows, 1);
 NonAdiab_3P_SD   = zeros(nRows, 1);
 
 row_idx = 0;
-for i = 1:nMyo
-    v = myo_idx(i);
+for v = 1:nMyo
     for k = 1:5
         row_idx = row_idx + 1;
-        VialLabel{row_idx}        = myo_lbl{i};
-        RawVial(row_idx)          = v;
+        Vial(row_idx)             = v;
         Delay_ms(row_idx)         = delays_ms(k);
         Adiab_3P_Mean(row_idx)    = mean_adiab_3p(k, v);
         Adiab_3P_SD(row_idx)      = std_adiab_3p(k, v);
@@ -72,17 +76,17 @@ for i = 1:nMyo
     end
 end
 
-T_part5_myo = table(VialLabel, RawVial, Delay_ms, ...
+T_part5_myo = table(Vial, Delay_ms, ...
     Adiab_3P_Mean, Adiab_3P_SD, NonAdiab_3P_Mean, NonAdiab_3P_SD);
-disp('Part 5: T1rho vs Recovery Delay (6 Left Myocardial Vials)');
+disp('Part 5: T1rho vs Recovery Delay (Vials 1-6)');
 disp(T_part5_myo);
 writetable(T_part5_myo, fullfile(resDir, 'part5_metrics.csv'));
 
 fprintf('Excluded blood vial B2 (raw V6) Adiabatic 3P [d=2000 -> 6000 ms]: %.1f -> %.1f ms\n', ...
-    mean_adiab_3p(1, blood_idx(2)), mean_adiab_3p(5, blood_idx(2)));
+    blood_b2_adiab(1), blood_b2_adiab(5));
 
 % Plot recovery-delay trends (odd vials: short-T1 post-contrast; even: native)
-fig = figure('Visible', 'off', 'Position', [100 100 1150 380]);
+fig = figure('Visible', 'off', 'Position', [100 100 1150 380], 'Color', 'w');
 tl  = tiledlayout(1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 
 col_map = [0.85 0.33 0.10;
@@ -92,15 +96,14 @@ col_map = [0.85 0.33 0.10;
            0.64 0.08 0.18;
            0.20 0.63 0.17];
 ls_map  = {'--', '-', '--', '-', '--', '-'};
-tag_map = {'M1 (short-T1)', 'M2 (native)', 'M3 (short-T1)', ...
-           'M4 (native)', 'M5 (short-T1)', 'M6 (native)'};
+tag_map = {'Vial 1 (short-T1)', 'Vial 2 (native)', 'Vial 3 (short-T1)', ...
+           'Vial 4 (native)', 'Vial 5 (short-T1)', 'Vial 6 (native)'};
 
 ax1 = nexttile(tl, 1); hold(ax1, 'on'); grid(ax1, 'on');
-for i = 1:nMyo
-    v = myo_idx(i);
-    errorbar(ax1, delays_ms, mean_adiab_3p(:,v), std_adiab_3p(:,v), ...
-        'LineStyle', ls_map{i}, 'Marker', 'o', 'Color', col_map(i,:), ...
-        'LineWidth', 1.5, 'CapSize', 3, 'DisplayName', tag_map{i});
+for v = 1:nMyo
+    errorbar(ax1, delays_ms, mean_adiab_3p(:, v), std_adiab_3p(:, v), ...
+        'LineStyle', ls_map{v}, 'Marker', 'o', 'Color', col_map(v, :), ...
+        'LineWidth', 1.5, 'CapSize', 3, 'DisplayName', tag_map{v});
 end
 xline(ax1, 3500, 'k--', 'Standard 3.5 s', 'LabelVerticalAlignment', 'bottom', ...
     'LabelOrientation', 'horizontal', 'FontSize', 8.5, 'HandleVisibility', 'off');
@@ -111,20 +114,19 @@ title(ax1, 'Adiabatic Spin-Lock (3P Fit)', 'FontSize', 11);
 legend(ax1, 'Location', 'eastoutside', 'FontSize', 8);
 
 ax2 = nexttile(tl, 2); hold(ax2, 'on'); grid(ax2, 'on');
-for i = 1:nMyo
-    v = myo_idx(i);
-    errorbar(ax2, delays_ms, mean_nonadiab_3p(:,v), std_nonadiab_3p(:,v), ...
-        'LineStyle', ls_map{i}, 'Marker', 's', 'Color', col_map(i,:), ...
-        'LineWidth', 1.5, 'CapSize', 3, 'DisplayName', tag_map{i});
+for v = 1:nMyo
+    errorbar(ax2, delays_ms, mean_nonadiab_3p(:, v), std_nonadiab_3p(:, v), ...
+        'LineStyle', ls_map{v}, 'Marker', 's', 'Color', col_map(v, :), ...
+        'LineWidth', 1.5, 'CapSize', 3, 'DisplayName', tag_map{v});
 end
 xline(ax2, 3500, 'k--', 'Standard 3.5 s', 'LabelVerticalAlignment', 'bottom', ...
     'LabelOrientation', 'horizontal', 'FontSize', 8.5, 'HandleVisibility', 'off');
 xlabel(ax2, 'Recovery Delay d (ms)', 'FontSize', 10);
 ylabel(ax2, 'T_{1\rho} (ms)', 'FontSize', 10);
-xlim(ax2, [1700 6300]); ylim(ax2, [20 65]);
+xlim(ax2, [1700 6300]); ylim(ax2, [15 65]);
 title(ax2, 'Non-Adiabatic Spin-Lock (3P Fit)', 'FontSize', 11);
 
-title(tl, 'Part 5: Magnetization Recovery Delay Sensitivity Across 6 Myocardial Phantom Vials', ...
+title(tl, 'Part 5: Magnetization Recovery Delay Sensitivity Across Vials 1-6', ...
     'FontSize', 12, 'FontWeight', 'bold');
 exportgraphics(fig, fullfile(figDir, 'part5_recovery_delay_trends.png'), 'Resolution', 180);
 close(fig);
@@ -158,5 +160,5 @@ title(tl_m, 'Part 5: Reconstructed 3P T_{1\rho} Maps Across Recovery Delays (Sca
 exportgraphics(fig_m, fullfile(figDir, 'part5_recovery_delay_maps_all10scans.png'), 'Resolution', 180);
 close(fig_m);
 
-save(fullfile(resDir, 'part5_results.mat'), 'delays_ms', 'myo_idx', 'myo_lbl', ...
+save(fullfile(resDir, 'part5_results.mat'), 'delays_ms', 'nMyo', ...
     'mean_adiab_3p', 'std_adiab_3p', 'mean_nonadiab_3p', 'std_nonadiab_3p', 'T_part5_myo');

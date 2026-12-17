@@ -36,11 +36,11 @@ Only the 6 left myocardium-mimicking T1MES vials are included in quantitative ph
 
 ## Figures Overview
 
-- **Part 1 ([`figures/part1/`](figures/part1/)):** `part1_bars.png` (paper bar summary), `part1_vial_rois.png` (6 shared vial ROIs from `masks/phantom_rois_6vials.mat`), and `part1_2p_vs_3p_maps_all5scans.png` ($2\times 5$ maps across all 5 scans).
+- **Part 1 ([`figures/part1/`](figures/part1/)):** `part1_bars.png` (paper bar summary), `part1_vial_rois.png` (numbered 1–6 myocardial ROIs from `masks/phantom_rois_6vials.mat` and 3 excluded blood vials), `part1_vial5_decay_fit.png` (Vial 5 steady-state bSSFP offset and 2P vs. 3P decay fit), and `part1_2p_vs_3p_maps_all5scans.png` ($2\times 5$ maps across all 5 scans).
 - **Part 2 ([`figures/part2/`](figures/part2/)):** `part2_maps.png` and `part2_bars.png` (paper figures), plus `part2_bsl_vs_csl_maps_all5scans.png` and `part2_bsl_vs_csl_r2_all5scans.png` (all 5 repetitions).
 - **Part 3 ([`figures/part3/`](figures/part3/)):** `part3_invivo_bsl.png` (anatomical ROIs and $T_{1\rho}$ maps for all 3 slices) and `part3_r2_maps.png` ($R^2$ maps).
 - **Part 4 ([`figures/part4/`](figures/part4/)):** `part4_invivo_adiabatic.png` (anatomical ROIs and $T_{1\rho,\text{adiab}}$ maps for all 3 slices) and `part4_r2_maps.png` ($R^2$ maps).
-- **Part 5 ([`figures/part5/`](figures/part5/)):** `part5_recovery_delay_trends.png` (delay curves for the 6 myocardial vials) and `part5_recovery_delay_maps_all10scans.png` ($2\times 5$ maps across all 10 scans).
+- **Part 5 ([`figures/part5/`](figures/part5/)):** `part5_recovery_delay_trends.png` (delay curves for Vials 1–6 using the shared phantom ROIs) and `part5_recovery_delay_maps_all10scans.png` ($2\times 5$ maps across all 10 scans).
 - **Appendix ([`figures/appendix/`](figures/appendix/)):** `slicer_manual_screenshots.png`, `appendix_medsam_anatomical_overlay.png`, and `appendix_medsam_vs_manual.png` (manual vs. MedSAM across all 6 *in vivo* scans).
 
 ## Dataset Notice
@@ -76,4 +76,4 @@ run('code/part4/part4_invivo_adiabatic.m')
 run('code/part5/part5_recovery_delay.m')
 ```
 
-`masks/phantom_rois_6vials.mat` is already included in the repository, so Parts 1 and 2 reproduce the report tables without manually redrawing ROIs. Run `part3_invivo_bsl.m` and `part4_invivo_adiabatic.m` before `code/appendix/compare_manual_vs_medsam.m`.
+`masks/phantom_rois_6vials.mat` is already included in the repository, so Parts 1, 2, and 5 reproduce the report tables without manually redrawing ROIs. Run `part3_invivo_bsl.m` and `part4_invivo_adiabatic.m` before `code/appendix/compare_manual_vs_medsam.m`.

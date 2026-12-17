@@ -155,30 +155,35 @@ disp('Part 2: B-SL vs. C-SL (3-Parameter Fit)');
 disp(ComparisonTable);
 writetable(ComparisonTable, fullfile(resDir, 'part2_metrics.csv'));
 
-% Bar charts comparing Mean T1rho, Spatial CV%, Inter-Scan CV%, and R^2
-figure('Name', 'Part 2: B-SL vs C-SL Quantitative Metrics', 'Color', 'w', 'Position', [100 100 1200 420]);
+% Bar charts comparing Mean T1rho, Spatial Precision (CV%), Repeatability (CV%), and R^2
+fig_bars = figure('Name', 'Part 2: B-SL vs C-SL Quantitative Metrics', 'Color', 'w', 'Position', [100 100 1200 380]);
+tl_bars  = tiledlayout(fig_bars, 1, 4, 'TileSpacing', 'compact', 'Padding', 'compact');
 
-subplot(1, 4, 1);
-bar([Mean_BSL_ms, Mean_CSL_ms]);
-xlabel('Vial #'); ylabel('T_{1\rho} [ms]');
-title('Mean T_{1\rho} (Accuracy)');
-legend('B-SL (Part 1)', 'C-SL (Part 2)', 'Location', 'northwest'); grid on;
+ax1 = nexttile(tl_bars, 1);
+bar(ax1, [Mean_BSL_ms, Mean_CSL_ms]);
+ylim(ax1, [0 55]); xticks(ax1, 1:nVials);
+xlabel(ax1, 'Vial #'); ylabel(ax1, 'Mean T_{1\rho} [ms]');
+title(ax1, 'Mean T_{1\rho}'); grid(ax1, 'on'); box(ax1, 'on'); set(ax1, 'FontSize', 10);
 
-subplot(1, 4, 2);
-bar([Prec_CV_BSL_pct, Prec_CV_CSL_pct]);
-xlabel('Vial #'); ylabel('Intra-Vial CV [%]');
-title('Spatial Imprecision');
-legend('B-SL (Part 1)', 'C-SL (Part 2)', 'Location', 'northwest'); grid on;
+ax2 = nexttile(tl_bars, 2);
+bar(ax2, [Prec_CV_BSL_pct, Prec_CV_CSL_pct]);
+ylim(ax2, [0 145]); xticks(ax2, 1:nVials);
+xlabel(ax2, 'Vial #'); ylabel(ax2, 'Intra-Vial CV [%]');
+title(ax2, 'Spatial Precision'); grid(ax2, 'on'); box(ax2, 'on'); set(ax2, 'FontSize', 10);
 
-subplot(1, 4, 3);
-bar([Rep_CV_BSL_pct, Rep_CV_CSL_pct]);
-xlabel('Vial #'); ylabel('Inter-Scan CV [%]');
-title('Scan-to-Scan Variability');
-legend('B-SL (Part 1)', 'C-SL (Part 2)', 'Location', 'northwest'); grid on;
+ax3 = nexttile(tl_bars, 3);
+bar(ax3, [Rep_CV_BSL_pct, Rep_CV_CSL_pct]);
+ylim(ax3, [0 8]); xticks(ax3, 1:nVials);
+xlabel(ax3, 'Vial #'); ylabel(ax3, 'Inter-Scan CV [%]');
+title(ax3, 'Repeatability'); grid(ax3, 'on'); box(ax3, 'on'); set(ax3, 'FontSize', 10);
 
-subplot(1, 4, 4);
-bar([R2_Mean_BSL, R2_Mean_CSL]);
-ylim([0.85 1.01]);
-xlabel('Vial #'); ylabel('Mean R^2');
-title('Fit Quality R^2');
-legend('B-SL (Part 1)', 'C-SL (Part 2)', 'Location', 'southwest'); grid on;
+ax4 = nexttile(tl_bars, 4);
+bar(ax4, [R2_Mean_BSL, R2_Mean_CSL]);
+ylim(ax4, [0.85 1.01]); xticks(ax4, 1:nVials);
+xlabel(ax4, 'Vial #'); ylabel(ax4, 'Mean R^2');
+title(ax4, 'Fit Quality R^2'); grid(ax4, 'on'); box(ax4, 'on'); set(ax4, 'FontSize', 10);
+
+lgd = legend(ax1, {'B-SL (Part 1)', 'C-SL (Part 2)'}, 'Orientation', 'horizontal', 'FontSize', 10);
+lgd.Layout.Tile = 'north';
+
+exportgraphics(fig_bars, fullfile(figDir, 'part2_bars.png'), 'Resolution', 180);

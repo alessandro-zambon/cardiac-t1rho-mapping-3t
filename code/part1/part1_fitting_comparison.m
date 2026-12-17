@@ -72,23 +72,73 @@ else
     fprintf('Saved ROIs to %s (reused by Part 2).\n', roiFile);
 end
 
-% Export 6-vial ROI overlay figure on Scan 1 baseline frame
-fig_roi = figure('Visible', 'off', 'Position', [100 100 460 440], 'Color', 'w');
+% Export 9-vial phantom reference overlay (Vials 1-6 numbered, 3 right blood vials marked)
+anat1 = double(imgs_all(:, :, 4, 1));
+fg = anat1 > 0.08 * max(anat1(:));
+[rr, cc] = find(fg);
+pad = 12;
+side = max(max(rr) - min(rr) + 1, max(cc) - min(cc) + 1) + 2 * pad;
+rc = round((min(rr) + max(rr)) / 2);
+cc_mid = round((min(cc) + max(cc)) / 2);
+r1 = max(1, rc - floor(side / 2));     r2 = min(size(anat1, 1), r1 + side - 1);
+c1 = max(1, cc_mid - floor(side / 2)); c2 = min(size(anat1, 2), c1 + side - 1);
+anat_crop = anat1(r1:r2, c1:c2);
+
+fig_roi = figure('Visible', 'off', 'Position', [100 100 560 560], 'Color', 'w');
 ax_roi  = axes(fig_roi);
-anat1   = imgs_all(:, :, 4, 1);
-imagesc(ax_roi, anat1, [0, prctile(anat1(:), 99)]);
+imagesc(ax_roi, anat_crop, [0, prctile(anat_crop(:), 99.5)]);
 axis(ax_roi, 'image', 'off'); colormap(ax_roi, gray); hold(ax_roi, 'on');
+
+theta     = linspace(0, 2*pi, 200);
+blueCol   = [0.0000, 0.4470, 0.7410];
+orangeCol = [0.8500, 0.3250, 0.0980];
+navyText  = [0.05, 0.12, 0.35];
+
+cx_6 = zeros(nVials, 1); cy_6 = zeros(nVials, 1); rad_6 = zeros(nVials, 1);
 for v = 1:nVials
-    B = bwboundaries(logical(vialMasks(:, :, v)));
-    for b = 1:numel(B)
-        plot(ax_roi, B{b}(:, 2), B{b}(:, 1), 'c-', 'LineWidth', 1.4);
-    end
-    [yy, xx] = find(vialMasks(:, :, v));
-    text(ax_roi, mean(xx), mean(yy), sprintf('V%d', v), 'Color', 'y', ...
-        'FontWeight', 'bold', 'FontSize', 10, 'HorizontalAlignment', 'center');
+    mask_v = logical(vialMasks(r1:r2, c1:c2, v));
+    [yy, xx] = find(mask_v);
+    cx_6(v) = mean(xx); cy_6(v) = mean(yy); rad_6(v) = sqrt(nnz(mask_v) / pi);
+    plot(ax_roi, cx_6(v) + rad_6(v) * cos(theta), cy_6(v) + rad_6(v) * sin(theta), ...
+        'Color', blueCol, 'LineStyle', '-', 'LineWidth', 2.2);
+    text(ax_roi, cx_6(v), cy_6(v), sprintf('%d', v), 'Color', navyText, ...
+        'FontSize', 15, 'FontWeight', 'bold', ...
+        'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle');
 end
-title(ax_roi, 'Part 1: 6 Myocardial Phantom Vial ROIs (Blood Vials Excluded)', 'FontSize', 10.5);
-exportgraphics(fig_roi, fullfile(figDir, 'part1_vial_rois.png'), 'Resolution', 180);
+
+bw = anat_crop > 0.55 * max(anat_crop(:));
+stats = regionprops(bw, 'Centroid', 'Area', 'EquivDiameter');
+keep = false(numel(stats), 1);
+for k = 1:numel(stats)
+    if stats(k).Area > 120 && stats(k).Centroid(1) > max(cx_6) + 10
+        keep(k) = true;
+    end
+end
+blood_stats = stats(keep);
+if numel(blood_stats) == 3
+    for k = 1:3
+        bx = blood_stats(k).Centroid(1); by = blood_stats(k).Centroid(2);
+        brad = blood_stats(k).EquivDiameter / 2;
+        plot(ax_roi, bx + brad * cos(theta), by + brad * sin(theta), ...
+            'Color', orangeCol, 'LineStyle', '--', 'LineWidth', 1.8);
+    end
+else
+    mean_rad = mean(rad_6);
+    for rowIdx = 1:3
+        bx = cx_6(2 * rowIdx) + (cx_6(2 * rowIdx) - cx_6(2 * rowIdx - 1));
+        by = cy_6(2 * rowIdx);
+        plot(ax_roi, bx + mean_rad * cos(theta), by + mean_rad * sin(theta), ...
+            'Color', orangeCol, 'LineStyle', '--', 'LineWidth', 1.8);
+    end
+end
+
+h_inc = plot(ax_roi, nan, nan, 'Color', blueCol, 'LineStyle', '-', 'LineWidth', 2.2);
+h_exc = plot(ax_roi, nan, nan, 'Color', orangeCol, 'LineStyle', '--', 'LineWidth', 1.8);
+legend(ax_roi, [h_inc, h_exc], ...
+    {'Vials 1-6: Analyzed myocardial ROIs', 'Excluded blood-mimicking vials'}, ...
+    'Location', 'southoutside', 'Orientation', 'horizontal', 'Box', 'off', 'FontSize', 10);
+
+exportgraphics(fig_roi, fullfile(figDir, 'part1_vial_rois.png'), 'Resolution', 220);
 close(fig_roi);
 
 % Export 2P vs 3P T1rho maps across all 5 repetitions (2 x 5 grid)
