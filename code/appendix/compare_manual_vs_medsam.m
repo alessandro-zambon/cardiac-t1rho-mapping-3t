@@ -33,13 +33,11 @@ ScanID        = cell(nRows, 1);
 Dice_Native   = zeros(nRows, 1);
 Dice_Transp   = zeros(nRows, 1);
 IoU_Native    = zeros(nRows, 1);
-Man_NTotal    = zeros(nRows, 1);
-Man_NValid    = zeros(nRows, 1);
+Man_Pixels    = zeros(nRows, 1);
 Man_Mean_ms   = zeros(nRows, 1);
 Man_SD_ms     = zeros(nRows, 1);
 Man_CoV_pct   = zeros(nRows, 1);
-Med_NTotal    = zeros(nRows, 1);
-Med_NValid    = zeros(nRows, 1);
+Med_Pixels    = zeros(nRows, 1);
 Med_Mean_ms   = zeros(nRows, 1);
 Med_SD_ms     = zeros(nRows, 1);
 Med_CoV_pct   = zeros(nRows, 1);
@@ -95,14 +93,12 @@ for p_i = 1:2
         Dice_Transp(r) = dsc_trn;
         IoU_Native(r)  = iou_nat;
 
-        Man_NTotal(r)  = nnz(m_man);
-        Man_NValid(r)  = numel(vals_man);
+        Man_Pixels(r)  = nnz(m_man);
         Man_Mean_ms(r) = mean(vals_man);
         Man_SD_ms(r)   = std(vals_man);
         Man_CoV_pct(r) = 100 * Man_SD_ms(r) / Man_Mean_ms(r);
 
-        Med_NTotal(r)  = nnz(m_med);
-        Med_NValid(r)  = numel(vals_med);
+        Med_Pixels(r)  = nnz(m_med);
         Med_Mean_ms(r) = mean(vals_med);
         Med_SD_ms(r)   = std(vals_med);
         Med_CoV_pct(r) = 100 * Med_SD_ms(r) / Med_Mean_ms(r);
@@ -115,8 +111,8 @@ for p_i = 1:2
 end
 
 T_cmp = table(PartName, SliceIdx, ScanID, Dice_Native, Dice_Transp, IoU_Native, ...
-    Man_NTotal, Man_NValid, Man_Mean_ms, Man_SD_ms, Man_CoV_pct, ...
-    Med_NTotal, Med_NValid, Med_Mean_ms, Med_SD_ms, Med_CoV_pct);
+    Man_Pixels, Man_Mean_ms, Man_SD_ms, Man_CoV_pct, ...
+    Med_Pixels, Med_Mean_ms, Med_SD_ms, Med_CoV_pct);
 disp('Manual 3D Slicer vs. MedSAM (2-box) Comparison');
 disp(T_cmp);
 writetable(T_cmp, fullfile(resDir, 'medsam_vs_manual_metrics.csv'));
@@ -191,7 +187,7 @@ for p_i = 1:2
         end
 
         title(ax, sprintf('%s S%d (%s)\nMan: %d px | MedSAM: %d px | DSC=%.2f', ...
-            cfg(p_i).Part, s, ScanID{r}, Man_NTotal(r), Med_NTotal(r), Dice_Native(r)), ...
+            cfg(p_i).Part, s, ScanID{r}, Man_Pixels(r), Med_Pixels(r), Dice_Native(r)), ...
             'FontSize', 9.5, 'Interpreter', 'none');
     end
 end

@@ -36,7 +36,7 @@ for s = 1:3
     R2_maps{s}    = r2_map;
     myo_masks{s}  = mask;
 
-    % Adiabatic myocardial T1rho reaches ~180-220 ms; upper threshold < 600 ms excludes outliers
+    % Exclude non-converged fit outliers (> 600 ms)
     vals_raw = t1rho_map(mask);
     vals     = vals_raw(~isnan(vals_raw) & vals_raw > 0 & vals_raw < 600);
     slice_mean(s) = mean(vals);
@@ -44,8 +44,8 @@ for s = 1:3
     slice_cov(s)  = 100 * slice_sd(s) / slice_mean(s);
     slice_r2(s)   = mean(r2_map(mask), 'omitnan');
 
-    fprintf('Slice %d (%s) | N_total=%d | N_valid(<600ms)=%d | Mean_R2=%.4f\n', ...
-        s, scan_files{s}, nnz(mask), numel(vals), slice_r2(s));
+    fprintf('Slice %d (%s) | ROI_px=%d | Mean_R2=%.4f\n', ...
+        s, scan_files{s}, nnz(mask), slice_r2(s));
 
     ax1 = nexttile(tl, s);
     anat = img(:,:,4);
@@ -102,9 +102,10 @@ title(tl_r2, 'Part 4: In Vivo Mono-Exponential Fit Quality R^2 (Adiabatic SL)', 
 exportgraphics(fig_r2, fullfile(figDir, 'part4_r2_maps.png'), 'Resolution', 150);
 close(fig_r2);
 
-Slice = (1:3)';
-T_part4 = table(Slice, slice_mean, slice_sd, slice_cov, ...
-    'VariableNames', {'Slice', 'Mean_T1rho_ms', 'Precision_SD_ms', 'Precision_CoV_pct'});
+Slice  = (1:3)';
+ScanID = scan_files';
+T_part4 = table(Slice, ScanID, slice_mean, slice_sd, slice_cov, ...
+    'VariableNames', {'Slice', 'ScanID', 'Mean_T1rho_ms', 'Precision_SD_ms', 'Precision_CoV_pct'});
 
 disp('Part 4: In Vivo Adiabatic T1rho Results');
 disp(T_part4);

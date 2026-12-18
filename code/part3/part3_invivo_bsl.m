@@ -37,7 +37,7 @@ for s = 1:3
     R2_maps{s}    = r2_map;
     myo_masks{s}  = mask;
 
-    % Keep physiologically valid B-SL fits (< 300 ms)
+    % Exclude non-converged fit outliers (> 300 ms)
     vals = t1rho_map(mask);
     vals = vals(~isnan(vals) & vals > 0 & vals < 300);
     slice_mean(s) = mean(vals);
@@ -101,9 +101,10 @@ title(tl_r2, 'Part 3: In Vivo Mono-Exponential Fit Quality R^2 (B-SL)', 'FontSiz
 exportgraphics(fig_r2, fullfile(figDir, 'part3_r2_maps.png'), 'Resolution', 150);
 close(fig_r2);
 
-Slice = (1:3)';
-T_part3 = table(Slice, slice_mean, slice_sd, slice_cov, ...
-    'VariableNames', {'Slice', 'Mean_T1rho_ms', 'Precision_SD_ms', 'Precision_CoV_pct'});
+Slice  = (1:3)';
+ScanID = scan_files';
+T_part3 = table(Slice, ScanID, slice_mean, slice_sd, slice_cov, ...
+    'VariableNames', {'Slice', 'ScanID', 'Mean_T1rho_ms', 'Precision_SD_ms', 'Precision_CoV_pct'});
 
 disp('Part 3: In Vivo Myocardial T1rho Results (B-SL)');
 disp(T_part3);
